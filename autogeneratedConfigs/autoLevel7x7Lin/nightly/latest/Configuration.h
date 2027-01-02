@@ -1057,6 +1057,39 @@
   #define PEN_UP_DOWN_MENU                // Add "Pen Up" and "Pen Down" to the MarlinUI menu
 #endif
 
+// @section plotter
+
+// Pen lift servo angles, used by PEN_UP_DOWN_MENU and PEN_CHANGER
+//#define PEN_UP_ANGLE   90               // (degrees)
+//#define PEN_DOWN_ANGLE 50               // (degrees)
+
+/**
+ * Pen Changer for plotters with CoreXY or Cartesian motion
+ *
+ * Pens wait in a passive dock at one side of the machine. The pen lift servo works
+ * the latch: lower to pick up a pen, raise all the way to let one go.
+ *
+ *   T0-T<n>  Change pens    T-1  Dock the pen    T<n> S1  The carriage holds pen <n>
+ *   M218     Set pen tip offsets
+ *
+ * Requires EXTRUDERS 0, a servo, and SERVO_DELAY long enough for the lift to move.
+ * XY must be homed before pens can be changed. So that G28 can't run into the pens, the dock axis
+ * must home away from the dock and home first (HOME_Y_BEFORE_X for a Y dock), with no QUICK_HOME.
+ */
+//#define PEN_CHANGER
+#if ENABLED(PEN_CHANGER)
+  #define PEN_CHANGER_PENS          8
+  #define PEN_CHANGER_SERVO_NR      0     // Index of the pen lift servo
+  #define PEN_CHANGER_ENGAGE_ANGLE  168   // (degrees) Lowered, to latch onto a docked pen
+  #define PEN_CHANGER_RELEASE_ANGLE 95    // (degrees) Raised all the way, to unlatch
+  #define PEN_CHANGER_DOCK_AXIS     Y     // Axis that moves into the dock, X or Y
+  #define PEN_CHANGER_DOCK_POS      0     // (mm) Carriage position on DOCK_AXIS when seated in the dock
+  #define PEN_CHANGER_SLOT_POS      { 25, 50, 75, 100, 125, 150, 175, 200 } // (mm) Pen positions on the other axis
+  #define PEN_CHANGER_CLEARANCE     30    // (mm) Distance from the dock where the carriage can pass docked pens
+  #define PEN_CHANGER_FEEDRATE      6000  // (mm/min) Travel to and from the dock
+  #define PEN_CHANGER_DOCK_FEEDRATE 1200  // (mm/min) Into and out of the dock
+#endif
+
 // @section pancakebot
 
 /**
@@ -1130,6 +1163,63 @@
   //#define DELTA_DIAGONAL_ROD_TRIM_TOWER { 0.0, 0.0, 0.0 } // (mm)
 
 #endif // DELTA
+
+// @section rotary delta
+
+/**
+ * Rotary Delta kinematics - BETA
+ *
+ * Tested only in the simulator so far. Use with caution and test thoroughly.
+ *
+ * A "delta robot". Three motors on a fixed base above the bed each turn an upper arm.
+ * A pair of parallel rods (the lower arm) joins each upper arm to the effector.
+ *
+ * The arms are placed like the towers of a DELTA: A at the front left, B at the front right,
+ * C at the back. Each arm homes upward to a MAX endstop.
+ *
+ * The A, B, and C steppers turn in degrees, so DEFAULT_AXIS_STEPS_PER_UNIT is in steps/°,
+ * DEFAULT_MAX_FEEDRATE is in °/s, DEFAULT_MAX_ACCELERATION is in °/s², and so on for XYZ.
+ * Arm angles are measured from horizontal, with positive angles above it.
+ *
+ * G28 homes all three arms at the Z homing feedrate.
+ */
+//#define ROTARY_DELTA
+#if ENABLED(ROTARY_DELTA)
+
+  // Make straight lines from many short moves (linear interpolation).
+  // This is a trade-off between visible corners (not enough segments)
+  // and processor overload (too many expensive trigonometry calls).
+  #define DEFAULT_SEGMENTS_PER_SECOND 200
+
+  // Radius of the area the nozzle may move in
+  #define PRINTABLE_RADIUS       90.0     // (mm)
+
+  // Distance from the bed center axis to the arm pivots. Set with M665 R.
+  #define ROTARY_DELTA_BASE_RADIUS 100.0  // (mm)
+
+  // Distance from the effector center to its rod joints. Set with M665 E.
+  #define ROTARY_DELTA_EFFECTOR_RADIUS 40.0 // (mm)
+
+  // Length of the upper arms, from the pivot to the rod joints. Set with M665 U.
+  #define ROTARY_DELTA_UPPER_ARM 120.0    // (mm)
+
+  // Length of the rods, between joint centers. Set with M665 L.
+  #define ROTARY_DELTA_LOWER_ARM 300.0    // (mm)
+
+  // Height of the arm pivots above the bed, less the distance
+  // from the effector's rod joints down to the nozzle. Set with M665 H.
+  #define ROTARY_DELTA_HEIGHT 350.0       // (mm)
+
+  // Arm angle at the endstops. Set with M665 T.
+  #define ROTARY_DELTA_HOME_ANGLE 40.0    // (°)
+
+  // Added to the home angle of each arm. Set with M665 A B C.
+  #define ROTARY_DELTA_ANGLE_TRIM { 0.0, 0.0, 0.0 } // (°)
+
+  // The lowest angle the arms may turn to
+  #define ROTARY_DELTA_MIN_ANGLE -75.0    // (°)
+
+#endif // ROTARY_DELTA
 
 // @section scara
 
